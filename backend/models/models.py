@@ -1,4 +1,5 @@
-from sqlalchemy import Column, Integer, String, Boolean, DateTime, ForeignKey, Text, Float, Table
+from sqlalchemy import Column, Integer, String, Boolean, DateTime, ForeignKey, Text, Float, JSON
+
 from sqlalchemy.orm import relationship
 from datetime import datetime
 from backend.database import Base
@@ -15,6 +16,7 @@ class Project(Base):
 
     commits = relationship("Commit", back_populates="project", cascade="all, delete-orphan")
     files = relationship("File", back_populates="project", cascade="all, delete-orphan")
+    notes = relationship("MemoryNote", back_populates="project", cascade="all, delete-orphan")
 
 
 class Commit(Base):
@@ -49,6 +51,8 @@ class File(Base):
 
     project = relationship("Project", back_populates="files")
     commit_links = relationship("CommitFileLink", back_populates="file", cascade="all, delete-orphan")
+    chunks = relationship("FileChunk", back_populates="file", cascade="all, delete-orphan")
+    notes = relationship("MemoryNote", back_populates="file", cascade="all, delete-orphan")
 
 
 class CommitFileLink(Base):
@@ -64,3 +68,28 @@ class CommitFileLink(Base):
 
     commit = relationship("Commit", back_populates="file_links")
     file = relationship("File", back_populates="commit_links")
+
+
+class MemoryNote(Base):
+    __tablename__ = "memory_notes"
+
+    id = Column(Integer, primary_key=True, index=True)
+    project_id = Column(Integer, ForeignKey("projects.id", ondelete="CASCADE"), nullable=False)
+    file_id = Column(Integer, ForeignKey("files.id", ondelete="CASCADE"), nullable=True)
+    content = Column(Text, nullable=False)
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+    project = relationship("Project", back_populates="notes")
+    file = relationship("File", back_populates="notes")
+
+
+class FileChunk(Base):
+    __tablename__ = "file_chunks"
+
+    id = Column(Integer, primary_key=True, index=True)
+    file_id = Column(Integer, ForeignKey("files.id", ondelete="CASCADE"), nullable=False)
+    chunk_index = Column(Integer, nullable=False)
+    content = Column(Text, nullable=False)
+    embedding = Column(JSON, nullable=True) # Fallback to store embedding vector as JSON list
+
+    file = relationship("File", back_populates="chunks")

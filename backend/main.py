@@ -3,7 +3,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from backend.config import settings
 from backend.database import engine, Base
-from backend.api import projects, commits, dashboard
+from backend.api import projects, commits, dashboard, search, notes
 
 # Automatically create tables for SQLite/Postgres on startup
 Base.metadata.create_all(bind=engine)
@@ -29,6 +29,8 @@ app.add_middleware(
 app.include_router(projects.router, prefix=settings.API_V1_STR)
 app.include_router(commits.router, prefix=settings.API_V1_STR)
 app.include_router(dashboard.router, prefix=settings.API_V1_STR)
+app.include_router(search.router, prefix=settings.API_V1_STR)
+app.include_router(notes.router, prefix=settings.API_V1_STR)
 
 @app.get("/")
 def read_root():
